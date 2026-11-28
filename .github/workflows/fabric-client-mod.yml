@@ -5,16 +5,10 @@ on:
     paths:
       - '.github/workflows/fabric-client-mod.yml'
       - 'client_mod/fabric/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'gradle/wrapper/**'
   pull_request:
     paths:
       - '.github/workflows/fabric-client-mod.yml'
       - 'client_mod/fabric/**'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'gradle/wrapper/**'
   workflow_dispatch:
 
 permissions:
@@ -26,26 +20,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
           cache-dependency-path: |
-            gradle/wrapper/gradle-wrapper.properties
+            client_mod/fabric/gradle/wrapper/gradle-wrapper.properties
             client_mod/fabric/build.gradle
             client_mod/fabric/settings.gradle
             client_mod/fabric/gradle.properties
 
-      - name: Build with the repository Gradle wrapper
+      - name: Build with the Fabric project Gradle wrapper
         shell: bash
         run: |
           log_path="$RUNNER_TEMP/furyclient-gradle.log"
           set +e
-          ./gradlew --no-daemon --stacktrace -p client_mod/fabric clean build 2>&1 | tee "$log_path"
+          cd client_mod/fabric
+          ./gradlew --no-daemon --stacktrace clean build 2>&1 | tee "$log_path"
           build_status="${PIPESTATUS[0]}"
           set -e
 
@@ -65,7 +60,7 @@ jobs:
 
       - name: Upload Gradle failure log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fabric-mod-build-log
           path: ${{ runner.temp }}/furyclient-gradle.log
@@ -82,7 +77,7 @@ jobs:
           echo "Verified $jar_path"
 
       - name: Upload mod JAR
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: furyclient-fabric-1.20.1
           path: client_mod/fabric/build/libs/furyclient-fabric-1.20.1-0.1.0.jar
