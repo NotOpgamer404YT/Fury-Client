@@ -26,10 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -41,7 +41,36 @@ jobs:
             client_mod/fabric/gradle.properties
 
       - name: Build with the repository Gradle wrapper
-        run: ./gradlew --no-daemon --stacktrace -p client_mod/fabric clean build
+        shell: bash
+        run: |
+          log_path="$RUNNER_TEMP/furyclient-gradle.log"
+          set +e
+          ./gradlew --no-daemon --stacktrace -p client_mod/fabric clean build 2>&1 | tee "$log_path"
+          build_status="${PIPESTATUS[0]}"
+          set -e
+
+          if [ "$build_status" -ne 0 ]; then
+            {
+              echo '### Gradle failure output'
+              echo '```text'
+              tail -n 80 "$log_path"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do
+              encoded_line=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/%0D/g')
+              printf '::error title=Gradle failure::%s\n' "$encoded_line"
+            done < <(tail -n 20 "$log_path")
+            exit "$build_status"
+          fi
+
+      - name: Upload Gradle failure log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabric-mod-build-log
+          path: ${{ runner.temp }}/furyclient-gradle.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Verify remapped mod JAR
         shell: bash
