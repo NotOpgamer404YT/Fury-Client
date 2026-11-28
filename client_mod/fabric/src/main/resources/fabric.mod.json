@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "furyclient",
+  "version": "${version}",
+  "name": "FuryClient HUD",
+  "description": "Optional client-side HUD, keybind and visual customization for FuryClient.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.furyclient.client.FuryClientMod"
+    ]
+  },
+  "mixins": [
+    "furyclient.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

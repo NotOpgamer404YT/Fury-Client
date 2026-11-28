@@ -1,6 +1,8 @@
 /.gradle
 /build
 /*/build
+/client_mod/fabric/.gradle
+/client_mod/fabric/build
 app_pojavlauncher/src/main/assets/components/jre
 /app_pojavlauncher/src/main/assets/components/jre-new/
 /app_pojavlauncher/src/main/assets/components/jre-21/
