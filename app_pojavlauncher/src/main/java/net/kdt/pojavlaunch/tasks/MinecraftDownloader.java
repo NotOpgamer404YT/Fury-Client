@@ -54,8 +54,6 @@ public class MinecraftDownloader {
 
     private static final ThreadLocal<byte[]> sThreadLocalDownloadBuffer = new ThreadLocal<>();
 
-    private boolean isLocalProfile = false;
-
     /**
      * Start the game version download process on the global executor service.
      * @param activity Activity, used for automatic installation of JRE 17 if needed
@@ -66,11 +64,10 @@ public class MinecraftDownloader {
     public void start(@Nullable Activity activity, @Nullable JMinecraftVersionList.Version version,
                       @NonNull String realVersion, // this was there for a reason
                       @NonNull AsyncMinecraftDownloader.DoneListener listener) {
-        if(activity != null){
-            isLocalProfile = Tools.isLocalProfile(activity);
+        // Preserve demo-directory selection independently from whether any files need downloading.
+        if(activity != null) {
             Tools.switchDemo(Tools.isDemoProfile(activity));
         } else {
-            isLocalProfile = true;
             Tools.switchDemo(true);
         }
 
@@ -213,8 +210,15 @@ public class MinecraftDownloader {
                 return null;
             });
         }catch (DownloadUtils.SHA1VerificationException e) {
-            if(DownloadMirror.isMirrored()) throw new MirrorTamperedException();
-            else throw e;
+            if(DownloadMirror.isMirrored()) {
+                throw new MirrorTamperedException("Metadata file: " + targetFile.getAbsolutePath()
+                        + "\nRequest: " + verInfo.url);
+            }
+            throw new IOException("SHA-1 verification failed for metadata " + targetFile.getAbsolutePath()
+                    + " from " + verInfo.url, e);
+        }catch (IOException e) {
+            throw new IOException("Failed to download metadata " + targetFile.getAbsolutePath()
+                    + " from " + verInfo.url, e);
         }
         return targetFile;
     }
@@ -224,12 +228,17 @@ public class MinecraftDownloader {
         if(assetIndex == null || verInfo.assets == null) return null;
         File targetFile = new File(Tools.ASSETS_PATH, "indexes"+ File.separator + verInfo.assets + ".json");
         FileUtils.ensureParentDirectory(targetFile);
-        DownloadUtils.ensureSha1(targetFile, assetIndex.sha1, ()-> {
-            ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, 0,
-                    R.string.newdl_downloading_metadata, targetFile.getName());
-            DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, assetIndex.url, targetFile);
-            return null;
-        });
+        try {
+            DownloadUtils.ensureSha1(targetFile, assetIndex.sha1, ()-> {
+                ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, 0,
+                        R.string.newdl_downloading_metadata, targetFile.getName());
+                DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, assetIndex.url, targetFile);
+                return null;
+            });
+        }catch (IOException e) {
+            throw new IOException("Failed to download or verify asset index " + targetFile.getAbsolutePath()
+                    + " from " + assetIndex.url, e);
+        }
         return Tools.GLOBAL_GSON.fromJson(Tools.read(targetFile), JAssets.class);
     }
     
@@ -291,7 +300,12 @@ public class MinecraftDownloader {
         mTotalFileCount++;
         // Only attempt to check size if we still use the size counter and didn't switch to file counter.
         if(size <= 0 && !mUseFileCounter) {
-            size = DownloadMirror.getContentLengthMirrored(downloadClass, url);
+            try {
+                size = DownloadMirror.getContentLengthMirrored(downloadClass, url);
+            } catch (IOException e) {
+                throw new IOException("Failed to inspect download request for " + targetFile.getAbsolutePath()
+                        + " from " + url, e);
+            }
         }
         if(size < 0) {
             // If we were unable to get the content length ourselves, we automatically fall back
@@ -516,16 +530,22 @@ public class MinecraftDownloader {
         }
         
         private void downloadFile() throws Exception {
-            if(isLocalProfile){
-                throw new RuntimeException("Download failed. Please make sure you are logged in with a Microsoft Account.");
-            }
-
             try {
                 DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {
-                    DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
-                            getLocalBuffer(), this);
+                    try {
+                        DownloadMirror.downloadFileMirrored(mDownloadClass, mTargetUrl, mTargetPath,
+                                getLocalBuffer(), this);
+                    } catch (Exception e) {
+                        throw new IOException("Failed to download " + mTargetPath.getAbsolutePath()
+                                + " from " + mTargetUrl, e);
+                    }
                     return null;
                 });
+            }catch (DownloadUtils.SHA1VerificationException e) {
+                if(!mSkipIfFailed) {
+                    throw new IOException("SHA-1 verification failed for " + mTargetPath.getAbsolutePath()
+                            + " from " + mTargetUrl, e);
+                }
             }catch (Exception e) {
                 if(!mSkipIfFailed) throw e;
             }

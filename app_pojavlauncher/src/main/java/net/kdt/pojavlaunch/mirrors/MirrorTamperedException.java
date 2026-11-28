@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.text.Html;
+import android.text.SpannableStringBuilder;
 
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.ShowErrorActivity;
@@ -13,11 +14,26 @@ import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 public class MirrorTamperedException extends Exception implements ContextExecutorTask {
     // Do not change. Android really hates when this value changes for some reason.
     private static final long serialVersionUID = -7482301619612640658L;
+    private final String failureContext;
+
+    public MirrorTamperedException() {
+        this(null);
+    }
+
+    public MirrorTamperedException(String failureContext) {
+        super(failureContext);
+        this.failureContext = failureContext;
+    }
+
     @Override
     public void executeWithActivity(Activity activity) {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle(R.string.dl_tampered_manifest_title);
-        builder.setMessage(Html.fromHtml(activity.getString(R.string.dl_tampered_manifest)));
+        CharSequence message = Html.fromHtml(activity.getString(R.string.dl_tampered_manifest));
+        if(failureContext != null && !failureContext.isEmpty()) {
+            message = new SpannableStringBuilder(message).append("\n\n").append(failureContext);
+        }
+        builder.setMessage(message);
         addButtons(builder);
         ShowErrorActivity.installRemoteDialogHandling(activity, builder);
         builder.show();

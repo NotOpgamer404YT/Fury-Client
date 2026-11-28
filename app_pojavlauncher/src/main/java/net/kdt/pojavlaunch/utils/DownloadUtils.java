@@ -156,7 +156,8 @@ public class DownloadUtils {
             downloadFile(downloadFunction);
             fileOkay = verifyFile(outputFile, sha1);
         }
-        if(!fileOkay) throw new SHA1VerificationException("SHA1 verifcation failed after 5 download attempts");
+        if(!fileOkay) throw new SHA1VerificationException("SHA-1 verification failed for "
+                + outputFile.getAbsolutePath() + " after 5 download attempts");
         return result;
     }
 

@@ -38,7 +38,11 @@ public class ContextAwareDoneListener implements AsyncMinecraftDownloader.DoneLi
 
     @Override
     public void onDownloadFailed(Throwable throwable) {
-        Tools.showErrorRemote(mErrorString, throwable);
+        String errorMessage = mErrorString;
+        if(throwable.getMessage() != null && !throwable.getMessage().isEmpty()) {
+            errorMessage += "\n\n" + throwable.getMessage();
+        }
+        Tools.showErrorRemote(errorMessage, throwable);
     }
 
     @Override
