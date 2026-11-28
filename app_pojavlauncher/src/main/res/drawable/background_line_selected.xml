@@ -1,15 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape
-            android:shape="rectangle" >
-
-            <corners android:radius="@dimen/_2sdp" />
-
-            <stroke
-                android:width="@dimen/_2sdp"
-                android:color="@color/minebutton_color"/>
-        </shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="12dp" />
+    <solid android:color="@color/fury_surface_high" />
+    <stroke android:width="1.5dp" android:color="@color/fury_accent_bright" />
+    <padding android:bottom="10dp" android:left="12dp" android:right="12dp" android:top="10dp" />
+</shape>

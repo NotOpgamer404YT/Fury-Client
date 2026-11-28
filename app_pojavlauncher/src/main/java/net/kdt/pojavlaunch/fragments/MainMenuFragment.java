@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -23,6 +24,7 @@ import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+import net.kdt.pojavlaunch.utils.FuryLauncherBackgrounds;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -49,6 +51,7 @@ public class MainMenuFragment extends Fragment {
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+        applyLauncherBackground();
 
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
@@ -94,6 +97,21 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mVersionSpinner.reloadProfiles();
+        applyLauncherBackground();
+    }
+
+    private void applyLauncherBackground() {
+        View rootView = getView();
+        if (rootView == null || LauncherPreferences.DEFAULT_PREF == null) return;
+
+        ImageView backgroundView = rootView.findViewById(R.id.fury_home_background);
+        if (backgroundView == null) return;
+
+        String backgroundId = LauncherPreferences.DEFAULT_PREF.getString(
+                LauncherPreferences.PREF_KEY_LAUNCHER_BACKGROUND,
+                FuryLauncherBackgrounds.DEFAULT_ID
+        );
+        backgroundView.setImageResource(FuryLauncherBackgrounds.drawableFor(backgroundId));
     }
 
     private void runInstallerWithConfirmation(boolean isCustomArgs) {

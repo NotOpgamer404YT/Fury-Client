@@ -3,18 +3,18 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:background="?attr/selectableItemBackground"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/_52sdp"
-    android:paddingStart="@dimen/_17sdp"
-    app:drawableStartSize="@dimen/_36sdp"
-    app:drawableStartIntegerScaling="true"
-
+    android:layout_height="60dp"
+    android:background="@drawable/fury_list_item_selector"
+    android:fontFamily="sans-serif-medium"
     android:gravity="center_vertical"
-    android:drawablePadding="@dimen/_19sdp"
+    android:paddingStart="18dp"
+    android:paddingEnd="14dp"
+    android:textColor="@color/primary_text"
+    android:textSize="@dimen/_12ssp"
+    android:drawablePadding="14dp"
+    app:drawableStartSize="32dp"
+    app:drawableStartIntegerScaling="true"
     tools:drawableStart="@drawable/ic_gamepad_pointer"
     tools:text="FORGE - Forge-1.7.10-1664"
-    tools:ignore="RtlSymmetry">
-
-
-</fr.spse.extended_view.ExtendedTextView>
+    tools:ignore="RtlSymmetry" />

@@ -3,13 +3,26 @@
     <color name="control_button_color">#4CC4C4C4</color>
     <color name="control_button_pressed_color">#4D000000</color>
 
-    <color name="minebutton_color">#57CC33</color>
-    <color name="background_app">#181818</color>
-    <color name="divider">@color/background_overlay</color>
-    <color name="background_overlay">#464646</color>
-    <color name="background_status_bar">#242424</color>
-    <color name="background_bottom_bar">#232323</color>
+    <color name="minebutton_color">#18B7A5</color>
+    <color name="background_app">#080D15</color>
+    <color name="divider">@color/fury_border</color>
+    <color name="background_overlay">#263245</color>
+    <color name="background_status_bar">#0A111C</color>
+    <color name="background_bottom_bar">#111A27</color>
 
-    <color name="primary_text">#FFFFFF</color>
-    <color name="secondary_text">#B2B2B2</color>
+    <color name="primary_text">#F5F8FF</color>
+    <color name="secondary_text">#9EACC0</color>
+
+    <color name="fury_background">#080D15</color>
+    <color name="fury_surface">#111A27</color>
+    <color name="fury_surface_high">#182435</color>
+    <color name="fury_border">#2A3A50</color>
+    <color name="fury_accent">#18B7A5</color>
+    <color name="fury_accent_bright">#37E1CF</color>
+    <color name="fury_accent_warm">#FFAA5B</color>
+    <color name="fury_accent_pressed">#128F83</color>
+    <color name="fury_on_accent">#061513</color>
+    <color name="fury_text_muted">#A3B0C3</color>
+    <color name="fury_ripple">#33FFFFFF</color>
+    <color name="fury_danger">#FF7480</color>
 </resources>

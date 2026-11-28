@@ -9,6 +9,25 @@
 
     <net.kdt.pojavlaunch.prefs.BackButtonPreference/>
 
+    <Preference
+        android:key="fury_settings_intro"
+        android:title="@string/fury_settings_heading"
+        android:summary="@string/fury_settings_summary"
+        android:icon="@drawable/fury_mark"
+        android:selectable="false" />
+
+    <PreferenceCategory
+        android:title="@string/fury_appearance_category">
+
+        <ListPreference
+            android:key="fury_launcher_background"
+            android:title="@string/fury_background_pref_title"
+            android:summary="@string/fury_background_pref_summary"
+            android:entries="@array/fury_background_entries"
+            android:entryValues="@array/fury_background_values"
+            android:defaultValue="default" />
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:title="@string/preference_category_main_categories"
         >

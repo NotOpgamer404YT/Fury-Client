@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="fury_background_entries">
+        <item>@string/fury_background_default</item>
+        <item>@string/fury_background_aurora</item>
+        <item>@string/fury_background_ember</item>
+        <item>@string/fury_background_glacier</item>
+    </string-array>
+    <string-array name="fury_background_values">
+        <item>default</item>
+        <item>aurora</item>
+        <item>ember</item>
+        <item>glacier</item>
+    </string-array>
+</resources>

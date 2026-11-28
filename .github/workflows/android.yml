@@ -4,7 +4,7 @@ on:
   pull_request:
     branches-ignore:
       - 'l10n_v3_openjdk2'
-    types: [ opened, reopened ]
+    types: [ opened, reopened, synchronize ]
   push:
     branches-ignore:
       - 'l10n_v3_openjdk2'
@@ -14,7 +14,6 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      GPLAY_KEYSTORE_PASSWORD: ${{ secrets.GPLAY_KEYSTORE_PASSWORD }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
     steps:
       - name: Checkout
@@ -23,115 +22,165 @@ jobs:
           submodules: "recursive"
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Get LTW
+      - name: Get LTW helper
         run: |
-          apt update && apt install wget
-          cd app_pojavlauncher/libs
-          wget https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
+          curl --fail --location --retry 3 \
+            --output app_pojavlauncher/libs/ltw-release.aar \
+            https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
+          test -s app_pojavlauncher/libs/ltw-release.aar
 
-      - name: Get JRE 8
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre8
-          name: jre8-pojav
+      - name: Download and verify Android JRE assets
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      - name: Get JRE17
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre-new
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre17-pojav
+          # These Pojav-compatible runtimes are published by the maintained MojoLauncher
+          # OpenJDK build fork. Pin the rolling release payloads by SHA-256 so a changed
+          # upstream asset cannot silently alter the APK build.
+          release_url="https://github.com/MojoLauncher/android-openjdk-build-multiarch/releases/download/rolling"
+          archive_dir="$RUNNER_TEMP/fury-jre-assets"
+          components_dir="app_pojavlauncher/src/main/assets/components"
+          mkdir -p "$archive_dir" \
+            "$components_dir/jre" \
+            "$components_dir/jre-new" \
+            "$components_dir/jre-21"
 
-      - name: Get JRE21
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre-21
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre21-pojav
+          for runtime in jre8-pojav jre17-pojav jre21-pojav; do
+            curl --fail --location --retry 3 --retry-all-errors \
+              --output "$archive_dir/$runtime.zip" \
+              "$release_url/$runtime.zip"
+          done
+
+          cat > "$archive_dir/SHA256SUMS" <<'EOF'
+          a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3  jre8-pojav.zip
+          c0f1cf02a567b07ea1e3bba2114eec1657b6e51513c9af7958cae27e4f614440  jre17-pojav.zip
+          66f909c75319ba538b3181da15b6bf2ec3419f9628b9e9e0670a1bf2de5d7550  jre21-pojav.zip
+          EOF
+          (cd "$archive_dir" && sha256sum --check --strict SHA256SUMS)
+
+          required_files=(
+            universal.tar.xz
+            bin-arm.tar.xz
+            bin-arm64.tar.xz
+            bin-x86.tar.xz
+            bin-x86_64.tar.xz
+            version
+          )
+          runtime_archives=(
+            "jre8-pojav.zip:$components_dir/jre"
+            "jre17-pojav.zip:$components_dir/jre-new"
+            "jre21-pojav.zip:$components_dir/jre-21"
+          )
+
+          for mapping in "${runtime_archives[@]}"; do
+            archive="${mapping%%:*}"
+            destination="${mapping#*:}"
+            archive_path="$archive_dir/$archive"
+
+            unzip -tqq "$archive_path"
+            while IFS= read -r entry; do
+              case "$entry" in
+                /*|../*|*/../*|*/..) echo "Unsafe path in $archive: $entry" >&2; exit 1 ;;
+              esac
+            done < <(unzip -Z1 "$archive_path")
+
+            unzip -q "$archive_path" -d "$destination"
+            for required_file in "${required_files[@]}"; do
+              test -s "$destination/$required_file" || {
+                echo "Missing runtime asset: $destination/$required_file" >&2
+                exit 1
+              }
+            done
+          done
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11"
 
-      - name: Build JRE JAR files
+      - name: Prepare language list and helper JARs
         run: |
           ./scripts/languagelist_updater.sh
-
-          mkdir out
-          # Build JRE JAR files (security manager, etc...)
+          mkdir -p out
+          # Build the JRE/LWJGL compatibility helper. The app's mergeDebugAssets task
+          # also builds the Forge and ARC DNS installer helper JARs.
           gradle :jre_lwjgl3glfw:build --no-daemon
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build Google Play .aab
-        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
+      - name: Build FuryClient debug APK
+        shell: bash
         run: |
-          gradle :app_pojavlauncher:bundleGplay
-          mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/app-gplay.aab
+          set -euo pipefail
 
-      - name: Build Debug .apk
-        run: |
-          # Build the launcher
-          gradle :app_pojavlauncher:assembleDebug
-          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
+          # Use a fresh CI-only signing key outside the checkout. Do not read or alter
+          # the repository's debug.keystore/upload.jks, and do not sign release variants.
+          signing_dir="$RUNNER_TEMP/furyclient-debug-signing"
+          keystore="$signing_dir/furyclient-ci-debug.jks"
+          init_script="$signing_dir/override-debug-signing.gradle"
+          key_alias="furyclient-ci-debug"
+          key_password="$(openssl rand -hex 32)"
+          mkdir -p "$signing_dir"
+          trap 'rm -rf "$signing_dir"' EXIT
 
-      - name: Build APK without runtime
-        run: |
-          rm -r app_pojavlauncher/src/main/assets/components/jre
-          rm -r app_pojavlauncher/src/main/assets/components/jre-new
-          rm -r app_pojavlauncher/src/main/assets/components/jre-21
-          gradle assembleDebug
-          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
-      - name: Gen md5sums
-        run: |
-          md5sum out/app-debug.apk > out/app-debug.md5
-          md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
+          keytool -genkeypair \
+            -keystore "$keystore" \
+            -storetype JKS \
+            -storepass "$key_password" \
+            -keypass "$key_password" \
+            -alias "$key_alias" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=FuryClient CI Debug, OU=GitHub Actions, O=FuryClient, L=Adra, ST=West Bengal, C=IN" \
+            -noprompt
 
-      - name: Upload APK
+          cat > "$init_script" <<'EOF'
+          gradle.beforeProject { project ->
+              if (project.path == ':app_pojavlauncher') {
+                  project.afterEvaluate {
+                      def android = project.extensions.getByName('android')
+                      def signing = android.signingConfigs.getByName('customDebug')
+                      signing.storeFile = new File(System.getenv('FURY_CI_DEBUG_KEYSTORE'))
+                      signing.storePassword = System.getenv('FURY_CI_DEBUG_KEYSTORE_PASSWORD')
+                      signing.keyAlias = System.getenv('FURY_CI_DEBUG_KEY_ALIAS')
+                      signing.keyPassword = System.getenv('FURY_CI_DEBUG_KEY_PASSWORD')
+                  }
+              }
+          }
+          EOF
+
+          export FURY_CI_DEBUG_KEYSTORE="$keystore"
+          export FURY_CI_DEBUG_KEYSTORE_PASSWORD="$key_password"
+          export FURY_CI_DEBUG_KEY_ALIAS="$key_alias"
+          export FURY_CI_DEBUG_KEY_PASSWORD="$key_password"
+          gradle --init-script "$init_script" :app_pojavlauncher:assembleDebug --no-daemon
+
+      - name: Verify installable APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk"
+          test -s "$apk"
+
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk_root" || { echo "Android SDK path is not set" >&2; exit 1; }
+          apksigner="$sdk_root/build-tools/34.0.0/apksigner"
+          test -x "$apksigner" || { echo "Missing apksigner: $apksigner" >&2; exit 1; }
+          "$apksigner" verify --verbose --print-certs "$apk"
+
+      - name: Upload FuryClient Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: out/app-debug.*
-
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-release-aab
-          path: out/app-gplay.aab
-
-      - name: Upload onto the Google Play testing track
-        continue-on-error: true
-        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
-        uses: r0adkll/upload-google-play@v1.1.2
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GPLAY_SERVICE_JSON }}
-          packageName: net.kdt.pojavlaunch
-          releaseFiles: out/app-gplay.aab
-          track: internal
-          inAppUpdatePriority: 5
-
-      - name: Upload APK (without runtime)
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-noruntime
-          path: out/app-debug-noruntime.*
-
+          name: furyclient-android-apk
+          path: app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk
+          if-no-files-found: error
+          retention-days: 14

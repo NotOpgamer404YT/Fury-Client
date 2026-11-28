@@ -54,7 +54,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/padding_large"
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
+                android:textColor="@color/primary_text"
+                android:textColorHint="@color/secondary_text"
                 android:textSize="@dimen/_13ssp"
 
                 android:ems="10"
@@ -78,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:layout_marginEnd="@dimen/padding_medium"
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
                 android:hint="@string/version_select_hint"
                 android:paddingHorizontal="@dimen/padding_heavy"
                 android:textSize="@dimen/_13ssp"
@@ -117,7 +119,7 @@
                 android:layout_marginTop="32dp"
                 android:layout_marginEnd="@dimen/padding_medium"
 
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
                 android:hint="@string/use_global_default"
                 android:paddingHorizontal="@dimen/padding_heavy"
                 android:textSize="@dimen/_13ssp"
@@ -152,7 +154,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
+                android:textColor="@color/primary_text"
+                android:textColorHint="@color/secondary_text"
                 android:ems="10"
                 android:hint="@string/use_global_default"
                 android:inputType="text"
@@ -166,7 +170,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
 
-                android:text="Custom path"
+                android:text="@string/pvc_gameDirectory"
 
                 app:layout_constraintBottom_toTopOf="@+id/vprof_editor_path"
                 app:layout_constraintStart_toStartOf="@+id/vprof_editor_path" />
@@ -177,7 +181,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:layout_marginEnd="@dimen/padding_medium"
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
                 android:ems="10"
                 android:maxLines="2"
                 android:ellipsize="end"
@@ -214,7 +218,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
                 android:paddingVertical="0px"
 
 
@@ -247,7 +251,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:background="@drawable/background_line"
+                android:background="@drawable/fury_field_background"
                 android:dropDownWidth="match_parent"
                 android:paddingVertical="0px"
 
