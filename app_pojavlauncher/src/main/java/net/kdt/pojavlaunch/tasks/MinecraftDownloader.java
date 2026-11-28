@@ -201,8 +201,8 @@ public class MinecraftDownloader {
         File targetFile = createGameJsonPath(verInfo.id);
         if(verInfo.sha1 == null && targetFile.canRead() && targetFile.isFile())
             return targetFile;
-        FileUtils.ensureParentDirectory(targetFile);
         try {
+            FileUtils.ensureParentDirectory(targetFile);
             DownloadUtils.ensureSha1(targetFile, LauncherPreferences.PREF_VERIFY_MANIFEST ? verInfo.sha1 : null, () -> {
                 ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, 0,
                         R.string.newdl_downloading_metadata, targetFile.getName());
@@ -227,8 +227,8 @@ public class MinecraftDownloader {
         JMinecraftVersionList.AssetIndex assetIndex = verInfo.assetIndex;
         if(assetIndex == null || verInfo.assets == null) return null;
         File targetFile = new File(Tools.ASSETS_PATH, "indexes"+ File.separator + verInfo.assets + ".json");
-        FileUtils.ensureParentDirectory(targetFile);
         try {
+            FileUtils.ensureParentDirectory(targetFile);
             DownloadUtils.ensureSha1(targetFile, assetIndex.sha1, ()-> {
                 ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, 0,
                         R.string.newdl_downloading_metadata, targetFile.getName());
@@ -296,7 +296,12 @@ public class MinecraftDownloader {
 
     private void scheduleDownload(File targetFile, int downloadClass, String url, String sha1,
                                   long size, boolean skipIfFailed) throws IOException {
-        FileUtils.ensureParentDirectory(targetFile);
+        try {
+            FileUtils.ensureParentDirectory(targetFile);
+        } catch (IOException e) {
+            throw new IOException("Unable to prepare download destination " + targetFile.getAbsolutePath()
+                    + " for " + url, e);
+        }
         mTotalFileCount++;
         // Only attempt to check size if we still use the size counter and didn't switch to file counter.
         if(size <= 0 && !mUseFileCounter) {
